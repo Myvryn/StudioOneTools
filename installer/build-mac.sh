@@ -53,11 +53,23 @@ dotnet build src/StudioOneTools.StudioOne/StudioOneTools.StudioOne.csproj -c Rel
 dotnet build src/StudioOneTools.Avalonia/StudioOneTools.Avalonia.csproj -c Release
 dotnet test tests/StudioOneTools.Tests/StudioOneTools.Tests.csproj -c Release
 STEP_EOF_2
-run_step 'Publish (osx-arm64)' sh <<'STEP_EOF_3'
-dotnet publish src/StudioOneTools.Avalonia/StudioOneTools.Avalonia.csproj \
-  -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=true -o publish
-echo "--- publish/ contents ---"
-ls -la publish/
+run_step 'Publish (osx-arm64 + osx-x64, one runtime per arch)' sh <<'STEP_EOF_3'
+set -euo pipefail
+# Intel Macs need an x86_64 build (arm64-only through the last release). Not
+# lipo-merged: .NET framework assemblies are pre-compiled per architecture
+# (System.Private.CoreLib.dll differs), so one merged folder cannot run on
+# both. Not single-file either (its bundle offset breaks under lipo). Publish
+# each arch as a self-contained folder; the .app ships both, and a tiny
+# universal launcher (installer/launcher.c) starts the right one.
+PROJ=src/StudioOneTools.Avalonia/StudioOneTools.Avalonia.csproj
+rm -rf publish publish-arm64 publish-x64
+dotnet publish "$PROJ" -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=false -o publish-arm64
+dotnet publish "$PROJ" -c Release -r osx-x64   --self-contained -p:PublishSingleFile=false -o publish-x64
+for d in publish-arm64 publish-x64; do
+  test -x "$d/StudioOneTools.Avalonia" || { echo "apphost missing in $d/"; ls -la "$d"; exit 1; }
+done
+lipo -archs publish-arm64/StudioOneTools.Avalonia
+lipo -archs publish-x64/StudioOneTools.Avalonia
 STEP_EOF_3
 run_step 'Assemble .app bundle' sh <<'STEP_EOF_4'
 set -euo pipefail
@@ -66,17 +78,14 @@ APP="Tools for Studio One.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-# The publish output name isn't guaranteed to exactly equal the
-# csproj name on osx-arm64, so find it rather than assume.
-BIN=$(find publish -maxdepth 1 -type f -perm -u+x ! -name '*.dylib' | head -1)
-test -n "$BIN" || { echo "no executable found in publish/"; ls -la publish/; exit 1; }
-echo "executable: $BIN"
-cp "$BIN" "$APP/Contents/MacOS/StudioOneTools"
+# One full self-contained runtime per architecture, plus a universal
+# launcher as the bundle executable (CFBundleExecutable = StudioOneTools).
+mkdir -p "$APP/Contents/Resources/arm64" "$APP/Contents/Resources/x64"
+cp -R publish-arm64/. "$APP/Contents/Resources/arm64/"
+cp -R publish-x64/.   "$APP/Contents/Resources/x64/"
+find "$APP/Contents" \( -name '*.pdb' -o -name '*.html' \) -delete
+clang -arch arm64 -arch x86_64 -mmacosx-version-min=10.13 -O2   -DAPPHOST='"StudioOneTools.Avalonia"' installer/launcher.c -o "$APP/Contents/MacOS/StudioOneTools"
 chmod +x "$APP/Contents/MacOS/StudioOneTools"
-# A self-contained (non-AOT) publish still drops the Avalonia/Skia
-# native libs alongside the executable rather than folding them in
-# -- ship every one.
-find publish -maxdepth 1 -name '*.dylib' -exec cp {} "$APP/Contents/MacOS/" \;
 
 sed "s/__VERSION__/$VER/g" installer/Info.plist > "$APP/Contents/Info.plist"
 
@@ -100,7 +109,14 @@ echo "--- bundle contents ---"
 find "$APP" -maxdepth 3
 STEP_EOF_4
 run_step 'Smoke check (Mach-O sanity)' sh <<'STEP_EOF_5'
-file "Tools for Studio One.app/Contents/MacOS/StudioOneTools" | grep -q "Mach-O"
+MACOS="Tools for Studio One.app/Contents/MacOS"
+file "$MACOS/StudioOneTools" | grep -q "Mach-O"
+ARCHS=$(lipo -archs "$MACOS/StudioOneTools")
+echo "launcher archs: $ARCHS"
+case "$ARCHS" in *x86_64*) ;; *) echo "launcher is not universal"; exit 1 ;; esac
+case "$ARCHS" in *arm64*)  ;; *) echo "launcher is not universal"; exit 1 ;; esac
+[ "$(lipo -archs "$MACOS/../Resources/arm64/StudioOneTools.Avalonia")" = "arm64" ]  || { echo "arm64 apphost wrong"; exit 1; }
+[ "$(lipo -archs "$MACOS/../Resources/x64/StudioOneTools.Avalonia")"   = "x86_64" ] || { echo "x64 apphost wrong"; exit 1; }
 STEP_EOF_5
 run_step 'Package' sh <<'STEP_EOF_6'
 set -euo pipefail
@@ -116,17 +132,16 @@ APP="$WS/Tools for Studio One.app"
 # that has no Developer ID and no secure timestamp -- notarization
 # then rejects that outright. Signing directly always overwrites it.
 #
-# Unlike the Installer's NativeAOT publish, this is a normal
-# self-contained PublishSingleFile build: native libs are embedded
-# in the single executable and self-extracted at runtime, not
-# shipped as loose .dylib files -- so there may be none to sign
-# here. nullglob avoids passing the Avalonia bundle the literal
-# unmatched glob if so.
-shopt -s nullglob
-dylibs=("$APP"/Contents/MacOS/*.dylib)
-shopt -u nullglob
-if [ ${#dylibs[@]} -gt 0 ]; then
-  "$SIGN" bundle "${dylibs[@]}"
+# The folder publish holds more Mach-O than dylibs (createdump has no
+# extension, and each arch folder has its own apphost), so sign every Mach-O
+# except the launcher, which the bundle signature covers.
+machos=()
+while IFS= read -r f; do
+  [ "$f" = "$APP/Contents/MacOS/StudioOneTools" ] && continue
+  file "$f" | grep -q 'Mach-O' && machos+=("$f")
+done < <(find "$APP/Contents" -type f)
+if [ ${#machos[@]} -gt 0 ]; then
+  SIGN_ENTITLEMENTS="$WS/installer/entitlements.plist" "$SIGN" bundle "${machos[@]}"
 fi
 SIGN_ENTITLEMENTS="$WS/installer/entitlements.plist" "$SIGN" bundle "$APP"
 
@@ -136,7 +151,7 @@ SIGN_ENTITLEMENTS="$WS/installer/entitlements.plist" "$SIGN" bundle "$APP"
 # signed binary and require it to still be alive after a few seconds.
 echo "--- launch smoke test ---"
 if [ -n "${SIGNED:-}" ]; then
-  otool -L "$APP/Contents/MacOS/StudioOneTools" | grep -E "/opt/homebrew|/usr/local" \
+  otool -L "$APP/Contents/Resources/arm64/StudioOneTools.Avalonia" "$APP/Contents/Resources/x64/StudioOneTools.Avalonia" | grep -E "/opt/homebrew|/usr/local" \
     && { echo "binary links a non-system library"; exit 1; } || true
   "$APP/Contents/MacOS/StudioOneTools" > "$RUNNER_TEMP/smoke.log" 2>&1 &
   SMOKE_PID=$!
@@ -145,6 +160,20 @@ if [ -n "${SIGNED:-}" ]; then
     kill "$SMOKE_PID"; echo "launch OK"
   else
     echo "app exited within 8s of launch:"; cat "$RUNNER_TEMP/smoke.log"; exit 1
+  fi
+  # Same test on the x86_64 slice under Rosetta (real x86_64 code; stands in
+  # for an Intel Mac). Skipped when Rosetta isn't installed on this machine.
+  if arch -x86_64 /usr/bin/true 2>/dev/null; then
+    arch -x86_64 "$APP/Contents/MacOS/StudioOneTools" > "$RUNNER_TEMP/smoke-x64.log" 2>&1 &
+    SMOKE_PID=$!
+    sleep 12
+    if kill -0 "$SMOKE_PID" 2>/dev/null; then
+      kill "$SMOKE_PID"; echo "x86_64 launch OK (Rosetta)"
+    else
+      echo "x86_64 slice exited within 12s of launch:"; cat "$RUNNER_TEMP/smoke-x64.log"; exit 1
+    fi
+  else
+    echo "Rosetta not installed -- x86_64 launch test skipped"
   fi
 fi
 

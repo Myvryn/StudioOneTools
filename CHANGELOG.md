@@ -9,6 +9,11 @@ git history.
 
 ---
 
+## 1.4.3 — 2026-11-04 (macOS only)
+
+- Fixed: the app now runs on Intel Macs. Until now it was built for Apple Silicon only and would not open on an Intel Mac. It is now one app that runs on both, so the download is a bit bigger.
+- Windows is unchanged (still 1.4.2).
+
 ## 1.4.2 — 2026-10-10
 
 - Fixed: Song ReNamer now renames the song file itself. If the folder holds a single
