@@ -13,6 +13,7 @@ public sealed class BackupWindowViewModel : BindableBase
     private string _statusMessage    = "Choose a root folder containing your Studio One songs.";
     private bool   _isScanning;
     private bool   _isBackingUp;
+    private bool   _isDryRun;
 
     #endregion
 
@@ -87,6 +88,22 @@ public sealed class BackupWindowViewModel : BindableBase
         }
     }
 
+    /// <summary>
+    /// When set, the workflow runs as normal (plan, confirm) but nothing is copied;
+    /// the outcome is only a list of the files that would be backed up.
+    /// </summary>
+    public bool IsDryRun
+    {
+        get => _isDryRun;
+        set
+        {
+            if (SetProperty(ref _isDryRun, value))
+            {
+                RaisePropertyChanged(nameof(BackupButtonText));
+            }
+        }
+    }
+
     public bool IsBusy => IsScanning || IsBackingUp;
 
     public string BusyMessage => IsScanning
@@ -106,8 +123,9 @@ public sealed class BackupWindowViewModel : BindableBase
     {
         get
         {
-            var count = SelectedCount;
-            return count == 1 ? "Backup 1 Song" : $"Backup {count} Songs";
+            var count  = SelectedCount;
+            var action = IsDryRun ? "Dry Run" : "Backup";
+            return count == 1 ? $"{action} 1 Song" : $"{action} {count} Songs";
         }
     }
 

@@ -93,6 +93,11 @@ applications to streamline your Studio One workflow:
   - Preview which songs will be backed up and how many files each requires
   - Toggle **"Include unused audio takes from tracks"** — file counts update live
 
+- **Dry Run**
+  - Tick **Dry run** to go through the same steps without copying anything
+  - The result is a list by song folder: sub folder count, whether Master and Mix Down files would be copied, and the total file count
+  - **Save Report...** writes the dry run to a Markdown (`.md`) file: a summary table plus the files each song would copy, marked new or updated
+
 ### Song ReNamer
 
 - **Full Package Rename**
@@ -163,6 +168,7 @@ applications to streamline your Studio One workflow:
 2. **Select Songs to Back Up** — check/uncheck individual songs
 3. **Choose Backup Destination** — remembered between sessions
 4. **Click Backup** — review file counts in the confirmation dialog, then start
+   (tick **Dry run** first to only list, by song, what would be copied)
 
 ### Song ReNamer Workflow
 

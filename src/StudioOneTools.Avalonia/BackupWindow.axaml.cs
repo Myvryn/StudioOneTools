@@ -192,16 +192,27 @@ public partial class BackupWindow : Window
             return;
         }
 
-        var confirmDialog = new BackupConfirmDialog(plan);
+        var isDryRun      = _viewModel.IsDryRun;
+        var confirmDialog = new BackupConfirmDialog(plan, isDryRun);
         var confirmed     = await confirmDialog.ShowDialog<bool>(this);
 
         if (!confirmed)
         {
-            _viewModel.StatusMessage = "Backup cancelled.";
+            _viewModel.StatusMessage = isDryRun ? "Dry run cancelled." : "Backup cancelled.";
             return;
         }
 
         var includeUnusedFiles = confirmDialog.IncludeUnusedFiles;
+
+        if (isDryRun)
+        {
+            var dryRunDialog = new BackupDryRunDialog(plan, includeUnusedFiles);
+
+            _viewModel.StatusMessage = dryRunDialog.SummaryText;
+
+            await dryRunDialog.ShowDialog(this);
+            return;
+        }
 
         try
         {

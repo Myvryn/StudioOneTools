@@ -151,13 +151,8 @@ public sealed class SongFolderBackup : ISongFolderBackup
 
         foreach (var folder in plan.Folders)
         {
-            foreach (var file in folder.FilesToCopy)
+            foreach (var file in folder.GetFilesToCopy(includeUnusedFiles))
             {
-                if (!includeUnusedFiles && file.IsUnusedAudio)
-                {
-                    continue;
-                }
-
                 try
                 {
                     progress?.Report($"{folder.FolderName}: {file.RelativePath}");

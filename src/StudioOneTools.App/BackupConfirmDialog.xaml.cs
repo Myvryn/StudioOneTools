@@ -41,14 +41,25 @@ public partial class BackupConfirmDialog : Window
     #region Fields
 
     private readonly List<FolderRow> _rows;
+    private readonly bool            _isDryRun;
 
     #endregion
 
     #region Constructors
 
-    public BackupConfirmDialog(SongBackupPlan plan)
+    public BackupConfirmDialog(SongBackupPlan plan, bool isDryRun = false)
     {
         InitializeComponent();
+
+        _isDryRun = isDryRun;
+
+        if (isDryRun)
+        {
+            Title                    = "Six Walls — Confirm Dry Run";
+            HeadingTextBlock.Text    = "Confirm Dry Run";
+            SubheadingTextBlock.Text = "Nothing will be copied. You'll get a list of what would be backed up.";
+            ConfirmButton.Content    = "Dry Run";
+        }
 
         _rows = plan.Folders
             .Select(f => new FolderRow
@@ -108,7 +119,10 @@ public partial class BackupConfirmDialog : Window
     {
         var include = IncludeUnusedCheckBox.IsChecked == true;
         var total   = _rows.Sum(r => include ? r.AllCount : r.ExcludedCount);
-        TotalTextBlock.Text = $"Total: {total:N0} {(total == 1 ? "file" : "files")} to copy";
+        var files   = total == 1 ? "file" : "files";
+        TotalTextBlock.Text = _isDryRun
+            ? $"Total: {total:N0} {files} would be copied"
+            : $"Total: {total:N0} {files} to copy";
     }
 
     #endregion

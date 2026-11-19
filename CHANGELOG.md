@@ -9,6 +9,16 @@ git history.
 
 ---
 
+## 1.4.4 — 2026-11-18 (Windows + macOS)
+
+- Added: **Dry run** option in Song Backup. Tick it and the Backup button becomes
+  **Dry Run**: you go through the same steps (including the unused-takes choice), but
+  nothing is copied. The result is a list with one row per song: sub folder count,
+  whether Master and Mix Down files would be copied, and the total file count.
+  **Save Report...** writes the dry run to a Markdown (.md) file, including the files
+  each song would copy.
+- Windows moves from 1.4.2 and macOS from 1.4.3, so both are 1.4.4 again.
+
 ## 1.4.3 — 2026-11-04 (macOS only)
 
 - Fixed: the app now runs on Intel Macs. Until now it was built for Apple Silicon only and would not open on an Intel Mac. It is now one app that runs on both, so the download is a bit bigger.

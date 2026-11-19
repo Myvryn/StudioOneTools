@@ -60,11 +60,13 @@
                            Margin="0,0,14,0"
                            Text="&#xE74E;" />
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontSize="18"
+                    <TextBlock x:Name="HeadingTextBlock"
+                               FontSize="18"
                                FontWeight="SemiBold"
                                Foreground="White"
                                Text="Confirm Backup" />
-                    <TextBlock FontSize="12"
+                    <TextBlock x:Name="SubheadingTextBlock"
+                               FontSize="12"
                                Foreground="#CCFFFFFF"
                                Margin="0,3,0,0"
                                Text="These songs will be synced to your backup location." />
@@ -136,7 +138,8 @@
                         Content="Cancel"
                         Click="CancelButton_OnClick" />
 
-                <Button Grid.Column="2"
+                <Button x:Name="ConfirmButton"
+                        Grid.Column="2"
                         Padding="20,8"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Content="Backup"

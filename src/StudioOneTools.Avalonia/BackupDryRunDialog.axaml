@@ -1,0 +1,105 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="StudioOneTools.Avalonia.BackupDryRunDialog"
+        Title="Six Walls — Dry Run Results"
+        Icon="/Branding/Assets/six_walls_mark.png"
+        Height="560"
+        Width="760"
+        MinHeight="360"
+        MinWidth="560"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Green header band -->
+        <Border Grid.Row="0"
+                Background="{StaticResource SwAccentBrush}"
+                Padding="24,20">
+            <StackPanel Orientation="Horizontal">
+                <Path Data="{StaticResource IconBackup}"
+                      Fill="White"
+                      Width="32"
+                      Height="32"
+                      Stretch="Uniform"
+                      VerticalAlignment="Center"
+                      Margin="0,0,14,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="White"
+                               Text="Dry Run Results" />
+                    <TextBlock FontSize="12"
+                               Foreground="#CCFFFFFF"
+                               Margin="0,3,0,0"
+                               Text="This is what a real backup would copy." />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Content area -->
+        <Grid Grid.Row="1" Margin="24,16,24,24" RowDefinitions="Auto,*,Auto">
+
+            <!-- Summary -->
+            <TextBlock x:Name="SummaryTextBlock"
+                       Grid.Row="0"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource SwAccentBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,10" />
+
+            <!-- Files that would be copied -->
+            <DataGrid x:Name="FilesGrid"
+                      Grid.Row="1"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      SelectionMode="Extended"
+                      RowBackground="White">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Folder Name"
+                                        Binding="{Binding FolderName}"
+                                        Width="*" />
+                    <DataGridTextColumn Header="Sub Folder Count"
+                                        Binding="{Binding SubFolderCount}"
+                                        Width="Auto" />
+                    <DataGridTextColumn Header="Master Files?"
+                                        Binding="{Binding MasterFiles}"
+                                        Width="Auto" />
+                    <DataGridTextColumn Header="Mix Down Files?"
+                                        Binding="{Binding MixdownFiles}"
+                                        Width="Auto" />
+                    <DataGridTextColumn Header="Total File Count"
+                                        Binding="{Binding TotalFileCount}"
+                                        Width="Auto" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Buttons -->
+            <Grid Grid.Row="2" Margin="0,20,0,0" ColumnDefinitions="*,Auto,Auto">
+
+                <!-- Where the report went, once saved -->
+                <TextBlock x:Name="ReportStatusTextBlock"
+                           Grid.Column="0"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0"
+                           TextTrimming="CharacterEllipsis" />
+
+                <Button Grid.Column="1"
+                        Padding="20,8"
+                        Margin="0,0,8,0"
+                        Content="Save Report..."
+                        ToolTip.Tip="Save this dry run as a Markdown (.md) report, including the list of files for each song."
+                        Click="SaveReportButton_OnClick" />
+
+                <Button Grid.Column="2"
+                        Padding="20,8"
+                        IsDefault="True"
+                        IsCancel="True"
+                        Content="Close"
+                        Click="CloseButton_OnClick" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

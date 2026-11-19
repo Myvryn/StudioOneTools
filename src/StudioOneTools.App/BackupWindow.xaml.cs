@@ -202,15 +202,26 @@ public partial class BackupWindow : Window
             return;
         }
 
-        var confirmDialog = new BackupConfirmDialog(plan) { Owner = this };
+        var isDryRun      = _viewModel.IsDryRun;
+        var confirmDialog = new BackupConfirmDialog(plan, isDryRun) { Owner = this };
 
         if (confirmDialog.ShowDialog() != true)
         {
-            _viewModel.StatusMessage = "Backup cancelled.";
+            _viewModel.StatusMessage = isDryRun ? "Dry run cancelled." : "Backup cancelled.";
             return;
         }
 
         var includeUnusedFiles = confirmDialog.IncludeUnusedFiles;
+
+        if (isDryRun)
+        {
+            var dryRunDialog = new BackupDryRunDialog(plan, includeUnusedFiles) { Owner = this };
+
+            _viewModel.StatusMessage = dryRunDialog.SummaryText;
+
+            dryRunDialog.ShowDialog();
+            return;
+        }
 
         try
         {
