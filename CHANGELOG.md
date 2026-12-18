@@ -9,6 +9,9 @@ git history.
 
 ---
 
+## 1.4.5 — 2026-12-18 (Windows only)
+The Windows installer now shows the install folder page and remembers your choice for updates. The app itself is unchanged.
+
 ## 1.4.4 — 2026-11-18 (Windows + macOS)
 
 - Added: **Dry run** option in Song Backup. Tick it and the Backup button becomes
