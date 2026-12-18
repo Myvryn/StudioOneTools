@@ -23,6 +23,12 @@
 ; MyAppGuid to the bare GUID once, and building AppId= and this key from that
 ; same constant so they can't drift apart.
 
+; Where the "already installed: update or uninstall?" page goes. A script that shows the
+; folder page (DisableDirPage=no) puts it before that page:  #define ChoicePageAfter "wpWelcome"
+#ifndef ChoicePageAfter
+#define ChoicePageAfter "wpSelectDir"
+#endif
+
 [Code]
 { Abort (the documented "abort Setup" procedure) does NOT close the wizard
   when called from a page event like NextButtonClick -- verified with an
@@ -112,20 +118,30 @@ end;
 procedure InitializeWizard();
 var
   Desc: String;
+  AfterID: Integer;
 begin
-  if not gIsUpgrade then Exit;
+  AfterID := {#ChoicePageAfter};
 
-  if gPriorVersion <> '' then
-    Desc := '{#MyAppName} ' + gPriorVersion + ' is already installed on this computer.'
-  else
-    Desc := '{#MyAppName} is already installed on this computer.';
+  if gIsUpgrade then
+  begin
+    if gPriorVersion <> '' then
+      Desc := '{#MyAppName} ' + gPriorVersion + ' is already installed on this computer.'
+    else
+      Desc := '{#MyAppName} is already installed on this computer.';
 
-  gUninstallChoicePage := CreateInputOptionPage(wpSelectDir,
-    '{#MyAppName} is already installed', 'What would you like to do?', Desc,
-    True, False);
-  gUninstallChoicePage.Add('&Update / reinstall to version {#MyAppVersion}');
-  gUninstallChoicePage.Add('&Uninstall {#MyAppName}');
-  gUninstallChoicePage.SelectedValueIndex := 0;
+    gUninstallChoicePage := CreateInputOptionPage({#ChoicePageAfter},
+      '{#MyAppName} is already installed', 'What would you like to do?', Desc,
+      True, False);
+    gUninstallChoicePage.Add('&Update / reinstall to version {#MyAppVersion}');
+    gUninstallChoicePage.Add('&Uninstall {#MyAppName}');
+    gUninstallChoicePage.SelectedValueIndex := 0;
+    AfterID := gUninstallChoicePage.ID;
+  end;
+
+#ifdef WithVst3Location
+  { the "VST3 plug-in folder" page comes after the update/uninstall choice }
+  Vst3LocationInit(AfterID);
+#endif
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -135,6 +151,10 @@ var
   Started:    Boolean;
 begin
   Result := True;
+#ifdef WithVst3Location
+  Result := Vst3LocationNext(CurPageID);
+  if not Result then Exit;
+#endif
   if (gUninstallChoicePage <> nil) and (CurPageID = gUninstallChoicePage.ID)
      and (gUninstallChoicePage.SelectedValueIndex = 1) then
   begin
@@ -229,4 +249,7 @@ begin
             + 'Setup will update it to version {#MyAppVersion}.'
   else
     Result := 'Setup is ready to install {#MyAppName} {#MyAppVersion}.';
+#ifdef WithVst3Location
+  Result := Result + Vst3MemoLine(NewLine);
+#endif
 end;

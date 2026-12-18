@@ -60,7 +60,7 @@ AppPublisher={#MyPublisher}
 DefaultDirName={autopf}\{#MyPublisher}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableWelcomePage=yes
-DisableDirPage=yes
+DisableDirPage=no
 DisableProgramGroupPage=yes
 ; Ready page is hidden for a fresh install and shown (button = "Update") for
 ; an upgrade -- see update-aware.iss.
@@ -120,6 +120,8 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; \
 #endif
 Filename: "{app}\{#MyExeName}"; Description: "Launch {#MyAppName}"; Flags: postinstall skipifsilent nowait
 
+; The folder page is shown (it remembers the last folder), so the update/uninstall choice comes before it.
+#define ChoicePageAfter "wpWelcome"
 #include "update-aware.iss"
 
 [Code]
